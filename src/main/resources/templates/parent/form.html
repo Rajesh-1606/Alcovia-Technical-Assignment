@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Parent onboarding')}"></head>
+<body>
+<div class="center">
+    <div class="panel">
+        <div class="logo">ALCOVIA</div>
+
+        <!-- Valid link: show the form -->
+        <div th:if="${view == 'VALID'}">
+            <h1>Parent onboarding</h1>
+            <p class="muted">Welcome <strong th:text="${student.parentName}"></strong>! One quick step to start
+                <strong th:text="${student.studentName}"></strong>'s Alcovia journey.</p>
+            <div class="alert error" th:if="${error}" role="alert" style="margin-bottom:12px"><span>&#10007;</span><span th:text="${error}"></span></div>
+            <form method="post" class="grid">
+                <div>
+                    <label for="studentPhone">Student's mobile number <span class="muted">(optional)</span></label>
+                    <input id="studentPhone" name="studentPhone" type="tel" placeholder="e.g. 9876543211"
+                           th:value="${studentPhone}" th:classappend="${error} ? 'invalid'"/>
+                    <div class="hint">We'll send the app download link to your phone and to the student's phone.</div>
+                </div>
+                <button class="btn primary block">Submit &amp; get the app link</button>
+            </form>
+        </div>
+
+        <!-- Submitted now -->
+        <div th:if="${view == 'SUBMITTED'}">
+            <div class="alert ok"><span>&#10003;</span><span><strong>Thank you!</strong> The form for <span th:text="${student.studentName}"></span> is complete.</span></div>
+            <p>We've sent the Alcovia app download link to your phone and email<span th:if="${student.studentPhone != null}">, and to the student's phone</span>.
+                Please install the app and log in once - that finishes the setup.</p>
+        </div>
+
+        <!-- Already done -->
+        <div th:if="${view == 'DONE'}">
+            <div class="alert info"><span>&#9432;</span><span>This form was already submitted - nothing more to do here. Thank you!</span></div>
+            <p class="muted small">If you haven't received the app link, please contact your Alcovia relationship officer.</p>
+        </div>
+
+        <!-- Expired -->
+        <div th:if="${view == 'EXPIRED'}">
+            <div class="alert warn"><span>&#9888;</span><span>This link has expired for security reasons.</span></div>
+            <p class="muted">No problem - we can send you a fresh link by WhatsApp/SMS and email.</p>
+            <form method="post" th:action="@{'/onboard/' + ${token} + '/renew'}">
+                <button class="btn primary block">Send me a new link</button>
+            </form>
+        </div>
+
+        <!-- Renewed -->
+        <div th:if="${view == 'RENEWED'}">
+            <div class="alert ok"><span>&#10003;</span><span>A new link is on its way to your phone and email.</span></div>
+        </div>
+
+        <!-- Invalid -->
+        <div th:if="${view == 'INVALID'}">
+            <div class="alert error" role="alert"><span>&#10007;</span>
+                <span th:text="${error ?: 'This link is not valid or has been replaced by a newer one. Please use the latest message we sent you.'}"></span></div>
+            <p class="muted small">Need help? Contact your Alcovia relationship officer.</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

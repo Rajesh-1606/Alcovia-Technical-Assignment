@@ -1,0 +1,25 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/alcovia
+    username: postgres
+    password: Rajesh@2001
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  thymeleaf:
+    cache: false
+
+app:
+  base-url: http://localhost:8080
+  # Demo only: lets the payment webhook echo the parent token so curl demos work. Turn off in production.
+  demo-mode: true
+  # If set, the payment webhook requires a valid HMAC-SHA256 hex signature in X-Razorpay-Signature.
+  webhook-secret: ""

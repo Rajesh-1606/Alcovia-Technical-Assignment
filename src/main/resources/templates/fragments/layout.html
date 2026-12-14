@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${title} + ' - Alcovia Engine'">Alcovia Engine</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+
+<nav class="topbar" th:fragment="nav(active, nowIst)">
+    <span class="brand">Alcovia Engine</span>
+    <a th:href="@{/admin}" th:classappend="${active == 'dash'} ? 'active'">Pipeline</a>
+    <a th:href="@{/admin/notifications}" th:classappend="${active == 'outbox'} ? 'active'">Outbox &amp; history</a>
+    <a th:href="@{/admin/config}" th:classappend="${active == 'config'} ? 'active'">Configuration</a>
+    <span class="spacer"></span>
+    <span class="clockpill" th:if="${nowIst != null}" th:text="'Engine time: ' + ${nowIst}">Engine time</span>
+</nav>
+
+<!-- Flash messages: ok / warn / error / info -->
+<div th:fragment="flash" style="display:grid;gap:8px">
+    <div class="alert ok" th:if="${ok}" role="status"><span>&#10003;</span><span th:text="${ok}"></span></div>
+    <div class="alert warn" th:if="${warn}" role="status"><span>&#9888;</span><span th:text="${warn}"></span></div>
+    <div class="alert error" th:if="${error}" role="alert"><span>&#10007;</span><span th:text="${error}"></span></div>
+</div>
+
+<span th:fragment="stageBadge(stage)"
+      th:with="cls=${stage.name() == 'ACTIVE' ? 'b-ok' : (stage.name() == 'IN_APP_ONBOARDING' ? 'b-info' : 'b-brand')}"
+      class="badge" th:classappend="${cls}" th:text="${stage.label}">stage</span>
+
+<span th:fragment="statusBadge(status)"
+      class="badge"
+      th:classappend="${status == 'SENT' ? 'b-ok' : (status == 'QUEUED' ? 'b-info' : (status == 'FAILED' ? 'b-warn' : 'b-err'))}"
+      th:text="${status}">status</span>
+
+</body>
+</html>

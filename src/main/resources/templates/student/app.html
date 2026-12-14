@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Student app')}"></head>
+<body>
+<div class="center">
+    <div class="panel">
+        <div class="logo">ALCOVIA <span class="badge b-grey">student app (simulator)</span></div>
+
+        <div th:replace="~{fragments/layout :: flash}"></div>
+
+        <!-- Tracked download page (what the APK link opens) -->
+        <div th:if="${view == 'DOWNLOAD'}">
+            <h1>Download Alcovia</h1>
+            <p class="muted">Hi <strong th:text="${student.studentName}"></strong>! Your download was recorded.</p>
+            <div class="alert info" style="margin:12px 0"><span>&#9432;</span><span>This is a mock APK. In production this would stream the file. For the demo, press <em>Open the app</em> - the first launch is what marks you as "installed".</span></div>
+            <a class="btn primary block" th:href="@{'/app/' + ${student.appToken} + '/login'}">Open the app</a>
+        </div>
+
+        <!-- Blocked -->
+        <div th:if="${view == 'BLOCKED'}">
+            <h1>Almost there</h1>
+            <div class="alert warn" role="alert" style="margin-top:10px"><span>&#9888;</span><span th:text="${error}"></span></div>
+        </div>
+
+        <!-- Installed but not logged in yet -->
+        <div th:if="${view == 'WELCOME'}">
+            <h1>Welcome, <span th:text="${student.studentName}"></span>!</h1>
+            <p class="muted">Log in to start your Alcovia journey.</p>
+            <a class="btn primary block" th:href="@{'/app/' + ${student.appToken} + '/login'}">Log in</a>
+        </div>
+
+        <!-- Adaptive questions -->
+        <div th:if="${view == 'QUESTION'}">
+            <div class="muted small" th:text="'Hi ' + ${student.studentName} + ' - question ' + ${step}">Question</div>
+            <div class="progress"><i th:style="'width:' + ${#numbers.formatInteger(step * 100 / (step + 2), 1)} + '%'"></i></div>
+            <h2 th:text="${question.text()}" style="font-size:18px">Question</h2>
+            <p class="muted small" th:if="${question.hint() != null}" th:text="${question.hint()}"></p>
+            <form method="post" th:action="@{'/app/' + ${student.appToken} + '/answer'}">
+                <input type="hidden" name="questionId" th:value="${question.id()}"/>
+                <button th:each="opt : ${question.options()}" class="opt" type="submit" name="answer" th:value="${opt}" th:text="${opt}">Option</button>
+            </form>
+        </div>
+
+        <!-- Active home -->
+        <div th:if="${view == 'HOME'}">
+            <h1>Hi <span th:text="${student.studentName}"></span> &#128075;</h1>
+            <div class="alert ok" style="margin:10px 0"><span>&#10003;</span><span>Onboarding complete. You're active on Alcovia.</span></div>
+            <h3 style="margin-top:16px">Today's study log</h3>
+            <div class="small muted" th:if="${student.lastStudyLogAt != null}">Last logged: <span th:text="${@ui.ist(student.lastStudyLogAt)}"></span></div>
+            <div class="alert ok" th:if="${@ui.isToday(student.lastStudyLogAt)}" style="margin:8px 0"><span>&#10003;</span><span>You've logged today - nice work!</span></div>
+            <form method="post" th:action="@{'/app/' + ${student.appToken} + '/log-study'}" style="margin-top:10px">
+                <button class="btn primary block" th:disabled="${@ui.isToday(student.lastStudyLogAt)}">Submit today's study log</button>
+            </form>
+            <p class="hint">If you skip a day we'll nudge you, then your parent, then your relationship officer.</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

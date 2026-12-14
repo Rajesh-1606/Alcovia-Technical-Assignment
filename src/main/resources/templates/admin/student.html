@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Student')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('dash', ${nowIst})}"></nav>
+<div class="wrap">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="card">
+        <div class="card-h">
+            <div>
+                <a class="small" th:href="@{/admin}">&larr; Pipeline</a>
+                <h1 th:text="${s.studentName}">Student</h1>
+                <div class="row">
+                    <span th:replace="~{fragments/layout :: stageBadge(${s.stage})}"></span>
+                    <span th:if="${s.automationPaused}" class="badge b-warn">PAUSED</span>
+                    <span th:if="${s.escalated}" class="badge b-err">ESCALATED to CRO</span>
+                    <span th:if="${s.inactivityEscalated}" class="badge b-err">INACTIVE</span>
+                    <span class="small muted">since <span th:text="${@ui.ist(s.stageEnteredAt)}"></span></span>
+                </div>
+            </div>
+            <div class="row">
+                <form class="inline" method="post" th:action="@{'/admin/students/' + ${s.id} + '/toggle-pause'}">
+                    <input type="hidden" name="back" th:value="'/admin/students/' + ${s.id}"/>
+                    <button class="btn" th:classappend="${s.automationPaused} ? 'warn'" th:text="${s.automationPaused ? 'Resume automation' : 'Pause automation'}"></button></form>
+                <form class="inline" method="post" th:action="@{'/admin/students/' + ${s.id} + '/resend'}">
+                    <input type="hidden" name="back" th:value="'/admin/students/' + ${s.id}"/>
+                    <button class="btn soft" title="Manual override: re-sends the current step immediately, even if paused or in quiet hours">Resend current step</button></form>
+            </div>
+        </div>
+
+        <div class="grid g3">
+            <div>
+                <h3>Details</h3>
+                <table>
+                    <tr><td class="muted">Trigger</td><td th:text="${s.triggerSource} + ' (' + ${s.externalEventId} + ')'"></td></tr>
+                    <tr><td class="muted">CRO</td><td th:text="${s.assignedCro}"></td></tr>
+                    <tr><td class="muted">Parent</td><td th:text="${s.parentName}"></td></tr>
+                    <tr><td class="muted">Student phone</td><td th:text="${s.studentPhone ?: '-'}"></td></tr>
+                    <tr><td class="muted">Created</td><td th:text="${@ui.ist(s.createdAt)}"></td></tr>
+                    <tr><td class="muted">Reminders sent</td><td th:text="${s.reminderCount}"></td></tr>
+                </table>
+            </div>
+            <div>
+                <h3>Install &amp; engagement</h3>
+                <table>
+                    <tr><td class="muted">APK link clicked</td><td th:text="${@ui.ist(s.downloadedAt)}"></td></tr>
+                    <tr><td class="muted">First login (installed)</td><td th:text="${@ui.ist(s.firstLoginAt)}"></td></tr>
+                    <tr><td class="muted">Last study log</td><td th:text="${@ui.ist(s.lastStudyLogAt)}"></td></tr>
+                    <tr><td class="muted">Missed logs in a row</td><td th:text="${s.consecutiveMissedLogs}"></td></tr>
+                    <tr><td class="muted">Parent link expires</td><td th:text="${@ui.ist(s.tokenExpiresAt)}"></td></tr>
+                </table>
+            </div>
+            <div>
+                <h3>Parent contact <span class="small muted">(fix bad numbers here)</span></h3>
+                <form method="post" th:action="@{'/admin/students/' + ${s.id} + '/contacts'}" class="grid">
+                    <div><label>Phone</label><input name="parentPhone" th:value="${s.parentPhone}" required/></div>
+                    <div><label>Email</label><input type="email" name="parentEmail" th:value="${s.parentEmail}" required/></div>
+                    <button class="btn">Save contact</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid g2">
+        <div class="card">
+            <h3>Links <span class="small muted">(what the family received)</span></h3>
+            <div class="row small">
+                <a class="btn sm" target="_blank" th:href="@{'/onboard/' + ${s.onboardingToken}}">Open parent form</a>
+                <a class="btn sm" target="_blank" th:href="@{'/d/' + ${s.appToken}}">Tracked APK link</a>
+                <a class="btn sm" target="_blank" th:href="@{'/app/' + ${s.appToken} + '/login'}">Open student app (first login)</a>
+            </div>
+            <h3 style="margin-top:16px">Pending automation</h3>
+            <div th:if="${jobs.isEmpty()}" class="muted small">No pending jobs.</div>
+            <div th:each="j : ${jobs}" class="small"><span class="badge b-info" th:text="${j.jobType}"></span>
+                at <strong th:text="${@ui.ist(j.runAt)}"></strong> <span class="muted" th:text="'(' + ${@ui.until(j.runAt)} + ')'"></span></div>
+
+            <div th:if="${s.stage.name() == 'ACTIVE'}" style="margin-top:16px">
+                <h3>Stage 6 &middot; simulate an event</h3>
+                <form method="post" th:action="@{'/admin/students/' + ${s.id} + '/missed-session'}" class="row">
+                    <input type="hidden" name="back" th:value="'/admin/students/' + ${s.id}"/>
+                    <input name="detail" placeholder="e.g. Mentor 1:1, 5 PM" style="flex:1;min-width:160px"/>
+                    <button class="btn warn">Missed mentor session</button>
+                </form>
+                <div class="hint">Notifies student, parent and CRO. The daily study-log check runs automatically at the configured hour.</div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>In-app onboarding answers</h3>
+            <div th:if="${answers.isEmpty()}" class="muted small">No answers yet.</div>
+            <table th:if="${!answers.isEmpty()}">
+                <tr th:each="a : ${answers}"><td class="muted" th:text="${questionTexts[a.key] ?: a.key}"></td><td><strong th:text="${a.value}"></strong></td></tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="card flush">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--line)"><h2 style="margin:0">Notification history <span class="badge b-grey" th:text="${logs.size()}"></span></h2></div>
+        <div th:if="${logs.isEmpty()}" class="empty">No notifications yet.</div>
+        <div class="scroll" th:if="${!logs.isEmpty()}">
+            <table>
+                <thead><tr><th>Created</th><th>To</th><th>Channel</th><th>Status</th><th>Tries</th><th>Message</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="l : ${logs}">
+                    <td class="small nowrap"><span th:text="${@ui.ist(l.createdAt)}"></span>
+                        <div class="muted" th:if="${l.sentAt != null}">sent <span th:text="${@ui.ist(l.sentAt)}"></span></div></td>
+                    <td class="small"><strong th:text="${l.recipientRole}"></strong><div class="muted" th:text="${l.recipientAddress}"></div></td>
+                    <td class="small"><span th:text="${l.channel}"></span><div th:if="${l.fallbackOfId != null}" class="badge b-warn">fallback</div></td>
+                    <td><span th:replace="~{fragments/layout :: statusBadge(${l.status})}"></span>
+                        <div class="small muted" th:if="${l.status == 'QUEUED'}" th:text="'next try ' + ${@ui.ist(l.nextAttemptAt)}"></div>
+                        <div class="small" style="color:var(--err)" th:if="${l.errorMessage != null}" th:text="${l.errorMessage}"></div></td>
+                    <td th:text="${l.attempts}"></td>
+                    <td class="small" style="max-width:380px"><span class="badge b-grey" th:text="${l.kind}"></span> <span th:text="${l.messageBody}"></span></td>
+                    <td>
+                        <form class="inline" th:if="${l.status == 'UNDELIVERED'}" method="post" th:action="@{'/admin/notifications/' + ${l.id} + '/retry'}">
+                            <input type="hidden" name="back" th:value="'/admin/students/' + ${s.id}"/><button class="btn sm primary">Retry</button></form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

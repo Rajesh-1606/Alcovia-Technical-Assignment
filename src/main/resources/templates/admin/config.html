@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Configuration')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('config', null)}"></nav>
+<div class="wrap" style="max-width:1000px">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <form method="post" th:action="@{/admin/config}" th:object="${config}" class="grid" novalidate>
+
+        <div class="card">
+            <h2>Reminder &amp; quiet-hours policy</h2>
+            <div class="grid g3">
+                <div>
+                    <label>Reminder interval (hours)</label>
+                    <input type="number" th:field="*{reminderIntervalHours}" th:errorclass="invalid"/>
+                    <div class="field-error" th:errors="*{reminderIntervalHours}"></div>
+                    <div class="hint">Gap between reminders to parent &amp; CRO. Default 4.</div>
+                </div>
+                <div>
+                    <label>Quiet hours start (IST, 0-23)</label>
+                    <input type="number" th:field="*{quietHoursStartHourIst}" th:errorclass="invalid"/>
+                    <div class="field-error" th:errors="*{quietHoursStartHourIst}"></div>
+                    <div class="hint">Default 20 = 8 PM.</div>
+                </div>
+                <div>
+                    <label>Quiet hours end (IST, 0-23)</label>
+                    <input type="number" th:field="*{quietHoursEndHourIst}" th:errorclass="invalid"/>
+                    <div class="field-error" th:errors="*{quietHoursEndHourIst}"></div>
+                    <div class="hint">Default 8 = 8 AM. Held messages go out at this hour.</div>
+                </div>
+                <div>
+                    <label>Max reminders before escalation</label>
+                    <input type="number" th:field="*{maxRemindersBeforeEscalation}" th:errorclass="invalid"/>
+                    <div class="field-error" th:errors="*{maxRemindersBeforeEscalation}"></div>
+                    <div class="hint">Default 6: ~2 days of 4-hourly reminders inside the 8-8 window (3/day), then the CRO is asked to call.</div>
+                </div>
+                <div>
+                    <label>Parent link validity (hours)</label>
+                    <input type="number" th:field="*{tokenExpiryHours}" th:errorclass="invalid"/>
+                    <div class="field-error" th:errors="*{tokenExpiryHours}"></div>
+                    <div class="hint">Expired links are rotated automatically on the next reminder.</div>
+                </div>
+                <div>
+                    <label>"Stuck" threshold (hours)</label>
+                    <input type="number" th:field="*{stuckThresholdHours}" th:errorclass="invalid"/>
+                    <div class="field-error" th:errors="*{stuckThresholdHours}"></div>
+                    <div class="hint">Students in one stage this long appear in Needs attention.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Delivery &amp; Stage 6 engagement</h2>
+            <div class="grid g3">
+                <div>
+                    <label>Send attempts per channel</label>
+                    <input type="number" th:field="*{maxSendAttempts}" th:errorclass="invalid"/>
+                    <div class="field-error" th:errors="*{maxSendAttempts}"></div>
+                    <div class="hint">Transient errors are retried, then the fallback channel is used.</div>
+                </div>
+                <div>
+                    <label>Retry backoff (minutes)</label>
+                    <input type="number" th:field="*{retryBackoffMinutes}" th:errorclass="invalid"/>
+                    <div class="field-error" th:errors="*{retryBackoffMinutes}"></div>
+                    <div class="hint">Wait = backoff x attempt number.</div>
+                </div>
+                <div>
+                    <label>Daily log check hour (IST)</label>
+                    <input type="number" th:field="*{dailyLogCheckHourIst}" th:errorclass="invalid"/>
+                    <div class="field-error" th:errors="*{dailyLogCheckHourIst}"></div>
+                    <div class="hint">Default 18 = 6 PM.</div>
+                </div>
+                <div>
+                    <label>Nudge parent after N missed days</label>
+                    <input type="number" th:field="*{parentNudgeAfterMissedDays}" th:errorclass="invalid"/>
+                    <div class="field-error" th:errors="*{parentNudgeAfterMissedDays}"></div>
+                </div>
+                <div>
+                    <label>Escalate to CRO after N missed days</label>
+                    <input type="number" th:field="*{inactivityEscalationDays}" th:errorclass="invalid"/>
+                    <div class="field-error" th:errors="*{inactivityEscalationDays}"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Message templates</h2>
+            <div class="alert info" style="margin-bottom:12px"><span>&#9432;</span><span>Placeholders in {curly braces} are replaced when sending:
+                {studentName} {parentName} {parentPhone} {parentEmail} {link} {count} {step} {days} {lastLog} {source} {expiryHours} {detail}. Not every placeholder exists in every template.</span></div>
+            <div class="grid">
+                <div>
+                    <label>Parent onboarding link (Stage 2)</label>
+                    <textarea rows="2" th:field="*{parentLinkTemplate}" th:errorclass="invalid"></textarea>
+                    <div class="field-error" th:errors="*{parentLinkTemplate}"></div>
+                </div>
+                <div>
+                    <label>App download link (Stage 4)</label>
+                    <textarea rows="2" th:field="*{appLinkTemplate}" th:errorclass="invalid"></textarea>
+                    <div class="field-error" th:errors="*{appLinkTemplate}"></div>
+                </div>
+                <div>
+                    <label>Reminder - parent form (Stage 3)</label>
+                    <textarea rows="2" th:field="*{reminderTemplate}" th:errorclass="invalid"></textarea>
+                    <div class="field-error" th:errors="*{reminderTemplate}"></div>
+                </div>
+                <div>
+                    <label>Reminder - app install (Stage 4)</label>
+                    <textarea rows="2" th:field="*{appReminderTemplate}" th:errorclass="invalid"></textarea>
+                    <div class="field-error" th:errors="*{appReminderTemplate}"></div>
+                </div>
+                <div>
+                    <label>Reminder - unfinished in-app questions (Stage 5)</label>
+                    <textarea rows="2" th:field="*{questionsReminderTemplate}" th:errorclass="invalid"></textarea>
+                    <div class="field-error" th:errors="*{questionsReminderTemplate}"></div>
+                </div>
+                <div>
+                    <label>CRO - new student</label>
+                    <textarea rows="2" th:field="*{croNewStudentTemplate}" th:errorclass="invalid"></textarea>
+                    <div class="field-error" th:errors="*{croNewStudentTemplate}"></div>
+                </div>
+                <div>
+                    <label>CRO - reminder copy</label>
+                    <textarea rows="2" th:field="*{croReminderTemplate}" th:errorclass="invalid"></textarea>
+                    <div class="field-error" th:errors="*{croReminderTemplate}"></div>
+                </div>
+                <div>
+                    <label>CRO - escalation</label>
+                    <textarea rows="2" th:field="*{croEscalationTemplate}" th:errorclass="invalid"></textarea>
+                    <div class="field-error" th:errors="*{croEscalationTemplate}"></div>
+                </div>
+                <div>
+                    <label>Student - daily log nudge (Stage 6)</label>
+                    <textarea rows="2" th:field="*{studentNudgeTemplate}" th:errorclass="invalid"></textarea>
+                    <div class="field-error" th:errors="*{studentNudgeTemplate}"></div>
+                </div>
+                <div>
+                    <label>Parent - daily log nudge (Stage 6)</label>
+                    <textarea rows="2" th:field="*{parentNudgeTemplate}" th:errorclass="invalid"></textarea>
+                    <div class="field-error" th:errors="*{parentNudgeTemplate}"></div>
+                </div>
+                <div>
+                    <label>CRO - inactivity escalation (Stage 6)</label>
+                    <textarea rows="2" th:field="*{croInactivityTemplate}" th:errorclass="invalid"></textarea>
+                    <div class="field-error" th:errors="*{croInactivityTemplate}"></div>
+                </div>
+                <div>
+                    <label>Missed mentor session (Stage 6)</label>
+                    <textarea rows="2" th:field="*{sessionMissedTemplate}" th:errorclass="invalid"></textarea>
+                    <div class="field-error" th:errors="*{sessionMissedTemplate}"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-h">
+                <div>
+                    <h2 style="margin:0">Stage 5 &middot; onboarding question tree</h2>
+                    <div class="small muted">Edit and save - no deploy. Validated before saving; students see changes immediately.</div>
+                </div>
+            </div>
+            <div class="alert error" th:if="${treeErrors != null and !treeErrors.isEmpty()}" role="alert" style="margin-bottom:10px">
+                <div><strong>Fix these problems in the tree:</strong>
+                    <ul class="errlist"><li th:each="e : ${treeErrors}" th:text="${e}"></li></ul></div>
+            </div>
+            <textarea rows="22" class="mono" th:field="*{questionTreeJson}" th:errorclass="invalid" spellcheck="false"></textarea>
+            <div class="field-error" th:errors="*{questionTreeJson}"></div>
+            <details style="margin-top:10px"><summary>How branching works</summary>
+                <div class="small muted" style="margin-top:8px">
+                    Questions are asked in order. A question with <span class="mono">"showIf": {"questionId":"q_exam","equals":"Yes"}</span> is shown
+                    only if that earlier question was answered that way (also supports <span class="mono">notEquals</span> and <span class="mono">"in": ["A","B"]</span>;
+                    use an array of conditions for AND). If the question it depends on is hidden, it is hidden too - so a student who says "No" to exam prep never sees any exam-prep question.
+                    Optional <span class="mono">"hint"</span> is shown under the question text.
+                </div></details>
+        </div>
+
+        <div class="row" style="justify-content:space-between">
+            <button class="btn primary" style="padding:10px 22px">Save configuration</button>
+        </div>
+    </form>
+
+    <form method="post" th:action="@{/admin/config/reset-questions}" onsubmit="return confirm('Replace the question tree with the default one?')">
+        <button class="btn danger sm">Reset question tree to default</button>
+    </form>
+</div>
+</body>
+</html>

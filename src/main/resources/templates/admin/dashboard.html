@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Pipeline')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('dash', ${nowIst})}"></nav>
+<div class="wrap">
+
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <!-- Time machine -->
+    <div class="card">
+        <div class="card-h">
+            <div>
+                <h2 style="margin:0">Time machine <span class="muted small">(demo: fast-forward without waiting)</span></h2>
+                <div class="small muted">
+                    Engine time is <strong th:text="${nowIst}"></strong>
+                    <span th:if="${offsetMinutes != 0}" class="badge b-warn" th:text="'+' + ${offsetMinutes} + ' min offset'"></span>.
+                    Quiet hours are <strong th:text="${quietStart} + ':00 - ' + ${quietEnd} + ':00 IST'"></strong>
+                    <span th:if="${quietNow}" class="badge b-info">quiet right now - scheduled messages are held until the window ends</span>
+                    <span th:unless="${quietNow}" class="badge b-ok">messages can go out now</span>
+                </div>
+            </div>
+            <div class="small muted">
+                <span th:text="${pendingJobs}"></span> pending job(s) &middot; <span th:text="${queued}"></span> message(s) queued
+            </div>
+        </div>
+        <div class="row">
+            <form class="inline" method="post" th:action="@{/admin/clock/advance}"><input type="hidden" name="minutes" value="30"/><button class="btn sm">+30 min</button></form>
+            <form class="inline" method="post" th:action="@{/admin/clock/advance}"><input type="hidden" name="minutes" value="60"/><button class="btn sm">+1 hour</button></form>
+            <form class="inline" method="post" th:action="@{/admin/clock/advance}"><input type="hidden" name="minutes" value="240"/><button class="btn sm soft">+4 hours</button></form>
+            <form class="inline" method="post" th:action="@{/admin/clock/advance}"><input type="hidden" name="minutes" value="1440"/><button class="btn sm soft">+1 day</button></form>
+            <form class="inline" method="post" th:action="@{/admin/clock/jump-ist}"><input type="hidden" name="hour" value="22"/><button class="btn sm warn">Jump to 10 PM IST</button></form>
+            <form class="inline" method="post" th:action="@{/admin/clock/jump-ist}"><input type="hidden" name="hour" value="8"/><button class="btn sm ok">Jump to 8 AM IST</button></form>
+            <form class="inline" method="post" th:action="@{/admin/jobs/run}"><button class="btn sm primary">Run due jobs now</button></form>
+            <form class="inline" method="post" th:action="@{/admin/clock/reset}"><button class="btn sm">Reset clock</button></form>
+        </div>
+    </div>
+
+    <!-- Stage counters -->
+    <div class="grid g5">
+        <div class="stat" th:each="e : ${stageCounts}">
+            <div class="n" th:text="${e.value}">0</div>
+            <div class="l" th:text="${e.key.label}">stage</div>
+        </div>
+    </div>
+
+    <!-- Needs attention -->
+    <div class="card flush" th:style="${attention.isEmpty()} ? '' : 'border-color:#fca5a5'">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--line)" class="card-h" >
+            <h2 style="margin:0">Needs attention
+                <span class="badge" th:classappend="${attention.isEmpty()} ? 'b-ok' : 'b-err'" th:text="${attention.size()}">0</span></h2>
+            <span class="small muted">failed sends, bounced emails, invalid numbers, stuck &amp; escalated students</span>
+        </div>
+        <div th:if="${attention.isEmpty()}" class="empty">&#10003; Nothing needs attention right now.</div>
+        <div th:each="a : ${attention}" class="attn" style="background:#fffafa">
+            <span class="badge" th:classappend="${a.type == 'UNDELIVERED' or a.type == 'JOB_FAILED'} ? 'b-err' : 'b-warn'" th:text="${a.label}">type</span>
+            <div class="body">
+                <a th:href="@{'/admin/students/' + ${a.studentId}}"><strong th:text="${a.studentName}"></strong></a>
+                <div class="small" th:text="${a.detail}"></div>
+            </div>
+            <div class="row" th:if="${a.retryable}">
+                <form class="inline" method="post" th:action="@{'/admin/notifications/' + ${a.notificationId} + '/retry'}">
+                    <input type="hidden" name="back" value="/admin"/><button class="btn sm primary">Retry</button></form>
+                <form class="inline" method="post" th:action="@{'/admin/notifications/' + ${a.notificationId} + '/ack'}">
+                    <input type="hidden" name="back" value="/admin"/><button class="btn sm">Dismiss</button></form>
+            </div>
+            <a th:unless="${a.retryable}" class="btn sm" th:href="@{'/admin/students/' + ${a.studentId}}">Open</a>
+        </div>
+    </div>
+
+    <!-- Grant trial -->
+    <div class="card">
+        <h2>Stage 1 &middot; Grant a trial <span class="muted small">(same pipeline as a successful payment; safe to click twice)</span></h2>
+        <form method="post" th:action="@{/admin/trials}" class="grid g3">
+            <div><label>Student name *</label><input name="studentName" required th:value="${form?.studentName}" placeholder="Aarav Sharma"/></div>
+            <div><label>Parent name *</label><input name="parentName" required th:value="${form?.parentName}" placeholder="Rajesh Sharma"/></div>
+            <div><label>Parent phone *</label><input name="parentPhone" required th:value="${form?.parentPhone}" placeholder="9876543210"/>
+                <div class="hint">10-15 digits. Demo failures: ends 000 = invalid number, 111 = fails once then retries, 222 = always times out.</div></div>
+            <div><label>Parent email *</label><input type="email" name="parentEmail" required th:value="${form?.parentEmail}" placeholder="parent@example.com"/>
+                <div class="hint">Contains "bounce" = simulated bounce.</div></div>
+            <div><label>Assigned CRO</label><input name="assignedCro" th:value="${form?.assignedCro ?: 'CRO-Priya'}"/></div>
+            <div style="align-self:end"><button class="btn primary block">Start onboarding</button></div>
+        </form>
+        <div class="small muted" style="margin-top:10px">Payments arrive at <span class="mono">POST /api/webhooks/payment</span> (see README for a curl example).</div>
+    </div>
+
+    <!-- Pipeline -->
+    <div class="card flush">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--line)"><h2 style="margin:0">Student pipeline</h2></div>
+        <div class="scroll">
+        <table>
+            <thead><tr><th>Student</th><th>Parent</th><th>Stage</th><th>In stage</th><th>Next automated action</th><th>Reminders</th><th>Open as</th><th>Actions</th></tr></thead>
+            <tbody>
+            <tr th:if="${rows.isEmpty()}"><td colspan="8" class="empty">No students yet. Grant a trial above or POST a payment webhook.</td></tr>
+            <tr th:each="r : ${rows}">
+                <td>
+                    <a th:href="@{'/admin/students/' + ${r.student.id}}"><strong th:text="${r.student.studentName}"></strong></a>
+                    <div class="small muted"><span th:text="${r.student.triggerSource}"></span> &middot; CRO <span th:text="${r.student.assignedCro}"></span></div>
+                </td>
+                <td>
+                    <div th:text="${r.student.parentName}"></div>
+                    <div class="small muted" th:text="${r.student.parentPhone}"></div>
+                    <div class="small muted" th:text="${r.student.parentEmail}"></div>
+                </td>
+                <td>
+                    <span th:replace="~{fragments/layout :: stageBadge(${r.student.stage})}"></span>
+                    <div style="margin-top:4px" class="row">
+                        <span th:if="${r.student.automationPaused}" class="badge b-warn">PAUSED</span>
+                        <span th:if="${r.student.escalated}" class="badge b-err">ESCALATED</span>
+                        <span th:if="${r.stuck and !r.student.escalated}" class="badge b-warn">STUCK</span>
+                        <span th:if="${r.undelivered > 0}" class="badge b-err" th:text="${r.undelivered} + ' undelivered'"></span>
+                    </div>
+                </td>
+                <td class="nowrap"><strong th:text="${r.stageHours >= 24 ? (r.stageHours / 24) + 'd ' + (r.stageHours % 24) + 'h' : (r.stageHours < 1 ? '<1h' : r.stageHours + 'h')}"></strong></td>
+                <td class="small">
+                    <span th:if="${r.nextAction == null}" class="muted">-</span>
+                    <span th:if="${r.nextAction != null}"><span th:text="${@ui.ist(r.nextAction)}"></span><br/><span class="muted" th:text="${@ui.until(r.nextAction)}"></span></span>
+                </td>
+                <td th:text="${r.student.reminderCount}"></td>
+                <td class="small nowrap">
+                    <a th:href="@{'/onboard/' + ${r.student.onboardingToken}}" target="_blank">Parent form</a><br/>
+                    <a th:href="@{'/app/' + ${r.student.appToken}}" target="_blank">Student app</a>
+                </td>
+                <td>
+                    <div class="row">
+                        <form class="inline" method="post" th:action="@{'/admin/students/' + ${r.student.id} + '/toggle-pause'}"><button class="btn sm" th:classappend="${r.student.automationPaused} ? 'warn'" th:text="${r.student.automationPaused ? 'Resume' : 'Pause'}">Pause</button></form>
+                        <form class="inline" method="post" th:action="@{'/admin/students/' + ${r.student.id} + '/resend'}"><button class="btn sm soft" title="Manual override: re-send this step now">Resend</button></form>
+                        <a class="btn sm" th:href="@{'/admin/students/' + ${r.student.id}}">Details</a>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

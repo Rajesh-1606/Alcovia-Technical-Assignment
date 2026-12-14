@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+<body>
+<div class="center">
+    <div class="panel" style="text-align:center">
+        <div class="logo">ALCOVIA</div>
+        <div style="font-size:44px;font-weight:800;color:var(--brand)" th:text="${status ?: 500}">500</div>
+        <h1 th:text="${title ?: 'Something went wrong'}">Something went wrong</h1>
+        <p class="muted" th:text="${message ?: 'An unexpected error occurred. Please go back and try again.'}"></p>
+        <a class="btn primary" th:href="@{/admin}">Go to the admin panel</a>
+    </div>
+</div>
+</body>
+</html>

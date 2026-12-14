@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Outbox')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('outbox', ${nowIst})}"></nav>
+<div class="wrap">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="card">
+        <div class="card-h">
+            <div>
+                <h1>Outbox &amp; notification history</h1>
+                <div class="small muted">Everything the engine sent (or would have sent - gateways are mocked). Latest 200.</div>
+            </div>
+            <div class="row">
+                <a class="btn sm" th:classappend="${status == ''} ? 'primary'" th:href="@{/admin/notifications}">All</a>
+                <a class="btn sm" th:each="st : ${statuses}" th:classappend="${status == st} ? 'primary'"
+                   th:href="@{/admin/notifications(status=${st})}" th:text="${st}">status</a>
+            </div>
+        </div>
+        <div class="small muted">
+            <span class="badge b-info">QUEUED</span> waiting (retry, quiet hours or paused) &nbsp;
+            <span class="badge b-ok">SENT</span> delivered &nbsp;
+            <span class="badge b-warn">FAILED</span> channel failed, fallback channel was queued &nbsp;
+            <span class="badge b-err">UNDELIVERED</span> all channels failed - needs a human
+        </div>
+    </div>
+
+    <div class="card flush">
+        <div th:if="${logs.isEmpty()}" class="empty">No notifications match this filter.</div>
+        <div class="scroll" th:if="${!logs.isEmpty()}">
+            <table>
+                <thead><tr><th>Created (IST)</th><th>Student</th><th>To</th><th>Channel</th><th>Status</th><th>Tries</th><th>Message</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="l : ${logs}">
+                    <td class="small nowrap"><span th:text="${@ui.ist(l.createdAt)}"></span>
+                        <div class="muted" th:if="${l.sentAt != null}">sent <span th:text="${@ui.ist(l.sentAt)}"></span></div></td>
+                    <td><a th:href="@{'/admin/students/' + ${l.studentId}}" th:text="${names[l.studentId] ?: '?'}"></a></td>
+                    <td class="small"><strong th:text="${l.recipientRole}"></strong><div class="muted" th:text="${l.recipientAddress}"></div></td>
+                    <td class="small"><span th:text="${l.channel}"></span><div th:if="${l.fallbackOfId != null}" class="badge b-warn">fallback</div></td>
+                    <td><span th:replace="~{fragments/layout :: statusBadge(${l.status})}"></span>
+                        <div class="small muted" th:if="${l.status == 'QUEUED'}" th:text="'next try ' + ${@ui.ist(l.nextAttemptAt)}"></div>
+                        <div class="small" style="color:var(--err)" th:if="${l.errorMessage != null}" th:text="${l.errorMessage}"></div></td>
+                    <td th:text="${l.attempts}"></td>
+                    <td class="small" style="max-width:420px"><span class="badge b-grey" th:text="${l.kind}"></span> <span th:text="${l.messageBody}"></span></td>
+                    <td>
+                        <form class="inline" th:if="${l.status == 'UNDELIVERED'}" method="post" th:action="@{'/admin/notifications/' + ${l.id} + '/retry'}">
+                            <input type="hidden" name="back" value="/admin/notifications"/><button class="btn sm primary">Retry</button></form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

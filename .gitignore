@@ -1,0 +1,17 @@
+# Build output
+target/
+
+# Local database files (created on first run)
+data/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
